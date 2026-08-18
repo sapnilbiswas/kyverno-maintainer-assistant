@@ -1,0 +1,6 @@
+{
+  "changed_files": [
+    "pkg/cosign/verify.go",
+    "pkg/engine/utils/utils.go"
+  ]
+}

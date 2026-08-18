@@ -1,0 +1,41 @@
+name: guardrail-check
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  guardrail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      # Install the Kyverno CLI
+      # TODO: pin to a specific version once the kyverno-json scan interface stabilises
+      - name: Install Kyverno CLI
+        run: |
+          curl -sL https://github.com/kyverno/kyverno/releases/latest/download/kyverno-cli_linux_amd64.tar.gz | tar xz
+          sudo mv kyverno /usr/local/bin/
+          kyverno version
+
+      # Extract the list of changed files from the PR
+      # TODO: refine this to handle renames, deletions, and pagination for large PRs
+      - name: Extract changed files
+        id: changed
+        run: |
+          FILES=$(gh pr diff ${{ github.event.pull_request.number }} --name-only | jq -R -s 'split("\n") | map(select(length > 0))' )
+          echo "{\"changed_files\": $FILES}" > /tmp/pr_payload.json
+          echo "Payload:"
+          cat /tmp/pr_payload.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Run the guardrail policy check
+      - name: Run guardrail policy
+        run: |
+          KYVERNO_EXPERIMENTAL=true kyverno json scan \
+            --policy policies/agent-safe-paths.yaml \
+            --payload /tmp/pr_payload.json

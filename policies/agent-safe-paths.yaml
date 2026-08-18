@@ -1,0 +1,14 @@
+apiVersion: json.kyverno.io/v1alpha1
+kind: ValidatingPolicy
+metadata:
+  name: agent-safe-paths
+spec:
+  rules:
+    - name: block-protected-paths
+      assert:
+        all:
+          - message: "AI agent attempted to modify a human-review-only path"
+            check:
+              (contains(join(',', changed_files), 'pkg/cosign/') ||
+               contains(join(',', changed_files), 'pkg/notary/') ||
+               contains(join(',', changed_files), 'api/kyverno/v1/')): false

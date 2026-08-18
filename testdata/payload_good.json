@@ -1,0 +1,6 @@
+{
+  "changed_files": [
+    "pkg/engine/utils/utils.go",
+    "test/conformance/chainsaw/generate/policy-clone-list/chainsaw-test.yaml"
+  ]
+}
